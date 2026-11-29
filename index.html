@@ -718,7 +718,7 @@
       <section class="card">
         <div class="card-title">
           <div class="card-title-left"><i class="fa-solid fa-list-check"></i> <span id="tableHeaderTitle">BẢNG TIÊU CHÍ CHẤM ĐIỂM KPI CHI TIẾT</span></div>
-          <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">* Nhập số lượng sản phẩm thực tế & điểm đạt được theo từng nhiệm vụ</span>
+          <span style="font-size: 0.78rem; color: #64748b; font-weight: 600;">* Nhập điểm đạt được & đính kèm link/tệp minh chứng theo từng nhiệm vụ</span>
         </div>
         <div class="table-container">
           <table>
@@ -727,7 +727,6 @@
                 <th style="width: 115px; text-align: center;">Mã NV / KPI</th>
                 <th style="min-width: 290px;">Nhiệm vụ, Công việc chi tiết & Sản phẩm đầu ra (Biểu A1-A2)</th>
                 <th style="width: 75px; text-align: center;">Điểm chuẩn</th>
-                <th style="width: 105px; text-align: center;">SL SP thực hiện</th>
                 <th style="width: 85px; text-align: center;" id="th-self">1. Tự chấm</th>
                 <th style="width: 85px; text-align: center;" id="th-lead">2. Tổ thẩm định</th>
                 <th style="width: 85px; text-align: center;" id="th-bgh">3. BGH duyệt</th>
@@ -2350,7 +2349,7 @@
       const flowType = getEvaluationFlowType();
       const showLeadCol = flowType === "full_3";
       const showBghCol = flowType === "full_3" || flowType === "bgh_direct";
-      const totalCols = 6 + (showLeadCol ? 1 : 0) + (showBghCol ? 1 : 0);
+      const totalCols = 5 + (showLeadCol ? 1 : 0) + (showBghCol ? 1 : 0);
 
       // Ẩn/hiện tiêu đề cột bảng điểm
       const thLead = document.getElementById("th-lead");
@@ -2461,11 +2460,6 @@
           </td>
           <td style="text-align: center; vertical-align: middle; font-weight: 800; color: #475569;">${item.max}</td>
           <td style="text-align: center; vertical-align: middle;">
-            <input type="text" class="input-text-sm" style="text-align:center; font-weight:600;" placeholder="VD: 12 SP"
-              value="${qtyVal}" ${!canEditSelf ? 'readonly' : ''}
-              oninput="handleQtyChange('${item.code}', this.value)" />
-          </td>
-          <td style="text-align: center; vertical-align: middle;">
             <input type="number" step="0.5" min="0" max="${item.max}" class="input-score ${!canEditSelf ? 'locked-score' : ''}"
               value="${selfVal}" ${!canEditSelf ? 'readonly' : ''}
               oninput="handleScoreChange('${item.code}', 'self', this.value, ${item.max})" />
@@ -2477,10 +2471,13 @@
               <input type="text" class="input-text-sm" placeholder="Link / Tên sản phẩm minh chứng..." value="${scoreObj.note || ''}" oninput="handleNoteChange('${item.code}', this.value)" />
               <div class="file-attach-wrapper">
                 ${canEditSelf ? `
-                  <label class="btn-attach-file">
-                    <i class="fa-solid fa-paperclip"></i> Đính kèm tệp
-                    <input type="file" multiple onchange="handleFileAttachment('${item.code}', this.files)" />
-                  </label>
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <label class="btn-attach-file" title="Có thể chọn nhiều tệp cùng lúc hoặc bấm thêm nhiều lần">
+                      <i class="fa-solid fa-paperclip"></i> Đính kèm nhiều tệp
+                      <input type="file" multiple onchange="handleFileAttachment('${item.code}', this.files); this.value='';" />
+                    </label>
+                    ${(scoreObj.files && scoreObj.files.length > 0) ? `<span style="font-size:0.72rem; color:#047857; font-weight:700;">(${scoreObj.files.length} tệp)</span>` : ''}
+                  </div>
                 ` : ''}
                 <div class="file-badge-list">${filesHtml}</div>
               </div>
@@ -2543,11 +2540,46 @@
       if (!fileList || fileList.length === 0) return;
       if (!currentScores[code]) currentScores[code] = { qty: "", self: '', lead: '', bgh: '', note: "", files: [] };
       if (!currentScores[code].files) currentScores[code].files = [];
-      Array.from(fileList).forEach(file => {
-        currentScores[code].files.push({ name: file.name, url: URL.createObjectURL(file) });
+      const filesArr = Array.from(fileList);
+      let processed = 0;
+
+      filesArr.forEach(file => {
+        const blobUrl = URL.createObjectURL(file);
+        // Nếu tệp <= 1.5MB, lưu kèm DataURL để xem lại được kể cả sau khi tải lại trang hoặc gửi đồng bộ
+        if (file.size <= 1.5 * 1024 * 1024) {
+          const reader = new FileReader();
+          reader.onload = function(ev) {
+            currentScores[code].files.push({
+              name: file.name,
+              size: file.size,
+              type: file.type,
+              url: blobUrl,
+              dataUrl: ev.target.result
+            });
+            processed++;
+            if (processed === filesArr.length) {
+              renderApp();
+              autoSave();
+            }
+          };
+          reader.onerror = function() {
+            currentScores[code].files.push({ name: file.name, size: file.size, type: file.type, url: blobUrl });
+            processed++;
+            if (processed === filesArr.length) {
+              renderApp();
+              autoSave();
+            }
+          };
+          reader.readAsDataURL(file);
+        } else {
+          currentScores[code].files.push({ name: file.name, size: file.size, type: file.type, url: blobUrl });
+          processed++;
+          if (processed === filesArr.length) {
+            renderApp();
+            autoSave();
+          }
+        }
       });
-      renderApp();
-      autoSave();
     }
 
     function removeFile(code, fIdx) {
@@ -2558,7 +2590,17 @@
 
     function previewFile(code, fIdx) {
       const f = currentScores[code].files[fIdx];
-      if (f && f.url) window.open(f.url, "_blank");
+      if (!f) return;
+      if (f.dataUrl) {
+        const win = window.open("", "_blank");
+        if (win) {
+          win.document.write(`<title>${f.name}</title><iframe src="${f.dataUrl}" frameborder="0" style="border:0; top:0; left:0; bottom:0; right:0; width:100%; height:100%;" allowfullscreen></iframe>`);
+        }
+      } else if (f.url) {
+        window.open(f.url, "_blank");
+      } else {
+        showCustomModal(`📄 Tệp đính kèm: <strong>${f.name}</strong><br><span style="font-size:0.84rem; color:#64748b;">(Tệp dung lượng lớn chỉ lưu tên minh chứng trên trình duyệt; vui lòng dán thêm link Google Drive nếu cần chia sẻ trực tuyến).</span>`);
+      }
     }
 
     function calculateTotals() {
