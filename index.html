@@ -3,14 +3,14 @@
 <head>
   <script>
     (function() {
-      var APP_VERSION = "2026.11.29.v5";
+      var APP_VERSION = "2026.11.29.v6";
       try {
         var savedVer = localStorage.getItem("KPI_915_APP_VERSION");
         var url = new URL(window.location.href);
-        if (savedVer !== APP_VERSION || url.searchParams.get("v") !== "5") {
+        if (savedVer !== APP_VERSION || url.searchParams.get("v") !== "6") {
           localStorage.setItem("KPI_915_APP_VERSION", APP_VERSION);
-          if (url.searchParams.get("v") !== "5") {
-            url.searchParams.set("v", "5");
+          if (url.searchParams.get("v") !== "6") {
+            url.searchParams.set("v", "6");
             window.location.replace(url.toString());
           }
         }
@@ -1887,13 +1887,9 @@
       const portalSel = document.getElementById("portalUserSelect");
       const appSel = document.getElementById("empName");
       const sortedNames = sortVietnameseNames(STAFF_NAMES);
-      const portalOpts = sortedNames.map(n => {
-        const dept = STAFF_DEPT_MAP[n] ? ` — ${STAFF_DEPT_MAP[n]}` : "";
-        return `<option value="${n}" ${n === "Nguyễn Thị Thu Trà" ? "selected" : ""}>${n}${dept}</option>`;
-      }).join("");
-      const appOpts = sortedNames.map(n => `<option value="${n}" ${n === "Nguyễn Thị Thu Trà" ? "selected" : ""}>${n}</option>`).join("");
-      if (portalSel) portalSel.innerHTML = portalOpts;
-      if (appSel) appSel.innerHTML = appOpts;
+      const opts = sortedNames.map(n => `<option value="${n}" ${n === "Nguyễn Thị Thu Trà" ? "selected" : ""}>${n}</option>`).join("");
+      if (portalSel) portalSel.innerHTML = opts;
+      if (appSel) appSel.innerHTML = opts;
     }
 
     function loadCustomCriteriaConfig() {
@@ -2032,10 +2028,7 @@
       }
 
       const sortedAllowed = sortVietnameseNames(allowedList);
-      portalSel.innerHTML = sortedAllowed.map(n => {
-        const dept = STAFF_DEPT_MAP[n] ? ` — ${STAFF_DEPT_MAP[n]}` : "";
-        return `<option value="${n}">${n}${dept}</option>`;
-      }).join("");
+      portalSel.innerHTML = sortedAllowed.map(n => `<option value="${n}">${n}</option>`).join("");
       if (sortedAllowed.length > 0) {
         const defaultName = (role === "vc" && sortedAllowed.includes("Nguyễn Thị Thu Trà")) ? "Nguyễn Thị Thu Trà" : sortedAllowed[0];
         portalSel.value = defaultName;
