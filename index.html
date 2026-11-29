@@ -1,8 +1,27 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+  <script>
+    (function() {
+      var APP_VERSION = "2026.11.29.v5";
+      try {
+        var savedVer = localStorage.getItem("KPI_915_APP_VERSION");
+        var url = new URL(window.location.href);
+        if (savedVer !== APP_VERSION || url.searchParams.get("v") !== "5") {
+          localStorage.setItem("KPI_915_APP_VERSION", APP_VERSION);
+          if (url.searchParams.get("v") !== "5") {
+            url.searchParams.set("v", "5");
+            window.location.replace(url.toString());
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Hệ thống Đánh giá & Xếp loại KPI theo VTVL - Trường Tiểu học và THCS 915 Gia Sàng</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1868,9 +1887,13 @@
       const portalSel = document.getElementById("portalUserSelect");
       const appSel = document.getElementById("empName");
       const sortedNames = sortVietnameseNames(STAFF_NAMES);
-      const opts = sortedNames.map(n => `<option value="${n}" ${n === "Nguyễn Thị Thu Trà" ? "selected" : ""}>${n}</option>`).join("");
-      if (portalSel) portalSel.innerHTML = opts;
-      if (appSel) appSel.innerHTML = opts;
+      const portalOpts = sortedNames.map(n => {
+        const dept = STAFF_DEPT_MAP[n] ? ` — ${STAFF_DEPT_MAP[n]}` : "";
+        return `<option value="${n}" ${n === "Nguyễn Thị Thu Trà" ? "selected" : ""}>${n}${dept}</option>`;
+      }).join("");
+      const appOpts = sortedNames.map(n => `<option value="${n}" ${n === "Nguyễn Thị Thu Trà" ? "selected" : ""}>${n}</option>`).join("");
+      if (portalSel) portalSel.innerHTML = portalOpts;
+      if (appSel) appSel.innerHTML = appOpts;
     }
 
     function loadCustomCriteriaConfig() {
@@ -2009,7 +2032,10 @@
       }
 
       const sortedAllowed = sortVietnameseNames(allowedList);
-      portalSel.innerHTML = sortedAllowed.map(n => `<option value="${n}">${n}</option>`).join("");
+      portalSel.innerHTML = sortedAllowed.map(n => {
+        const dept = STAFF_DEPT_MAP[n] ? ` — ${STAFF_DEPT_MAP[n]}` : "";
+        return `<option value="${n}">${n}${dept}</option>`;
+      }).join("");
       if (sortedAllowed.length > 0) {
         const defaultName = (role === "vc" && sortedAllowed.includes("Nguyễn Thị Thu Trà")) ? "Nguyễn Thị Thu Trà" : sortedAllowed[0];
         portalSel.value = defaultName;
